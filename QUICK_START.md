@@ -1,169 +1,42 @@
-# 🚀 Quick Start - Mental Health Screening API
+# Quick start
 
-## What You Have Now
+This prototype has two services: a Node.js API on port 3000 and a Python DistilBERT classifier on port 8000. Install/start them separately. The first model startup may download model files from Hugging Face.
 
-A complete Node.js + Express backend that:
-1. ✅ Accepts audio file uploads
-2. ✅ Transcribes speech using Whisper (Hugging Face Cloud)
-3. ✅ Classifies text using your local DistilBERT model
-4. ✅ Calculates risk levels (High/Moderate/Low)
-5. ✅ Returns structured JSON with chart-ready data
+> The result is not a diagnosis or clinically validated risk assessment. The API and classifier log excerpts of submitted text; do not send real personal or sensitive information.
 
-## Next Steps (2 minutes)
+## 1. Install Python dependencies
 
-### Step 1: Add Your Hugging Face Token
+`requirements.txt` currently omits FastAPI and Uvicorn even though `classifier_server.py` imports them:
 
-1. Get token: https://huggingface.co/settings/tokens
-2. Open `.env` file
-3. Replace `your_huggingface_token_here` with your actual token
-
-```env
-HF_TOKEN=hf_your_actual_token_here
+```sh
+python -m pip install -r requirements.txt
+python -m pip install fastapi uvicorn
 ```
 
-### Step 2: Start Your Local Classifier
+## 2. Start the classifier
 
-In a separate terminal:
-```bash
-cd path/to/your/fastapi-project
-uvicorn main:app --reload --port 8000
+```sh
+python classifier_server.py
 ```
 
-### Step 3: Start This API
+## 3. Start the Node API
 
-```bash
+In another terminal, from the repository root:
+
+```sh
+npm install
 npm start
 ```
 
-You should see:
-```
-🚀 Mental Health Screening API running on port 3000
-📊 Health check: http://localhost:3000/health
-🎤 Analysis endpoint: http://localhost:3000/api/full-analysis
-```
+## 4. Open the interface
 
-### Step 4: Test It!
+- Status page: http://localhost:3000/
+- Voice/text client: http://localhost:3000/realtime-client.html
+- Hybrid text/voice client: http://localhost:3000/perfect-client.html
 
-**Option A - Web Interface** (Easiest):
-1. Open `example-client.html` in your browser
-2. Drag and drop an audio file
-3. Click "Analyze Audio"
-4. See results with charts!
+The browser clients use Web Speech API for microphone input and submit the resulting transcript to `/api/text-analysis`. Text can also be typed directly. Browser support and transcription privacy vary.
 
-**Option B - Command Line**:
-```bash
-curl -X POST http://localhost:3000/api/full-analysis \
-  -F "audio=@your-audio-file.mp3"
-```
+The uploaded audio endpoint `/api/full-analysis` is currently disabled: the Whisper service implementation always reports unavailable and the route returns `503`. Use the browser clients or text endpoint for the current flow.
 
-**Option C - Test Script**:
-```bash
-node test-api.js your-audio-file.mp3
-```
+See [SETUP.md](SETUP.md) for environment options and [README.md](README.md) for limitations and API behavior.
 
-## 📁 Project Files
-
-```
-├── server.js                    # Main server
-├── routes/analysis.js           # POST /api/full-analysis endpoint
-├── services/
-│   ├── whisperService.js       # Whisper API integration
-│   └── classifierService.js    # Local classifier client
-├── utils/riskAnalysis.js       # Risk calculation logic
-├── middleware/errorHandler.js  # Error handling
-├── example-client.html         # Demo web interface
-├── test-api.js                 # Testing script
-├── verify-setup.js             # Setup verification
-└── .env                        # Your configuration
-
-Documentation:
-├── README.md                   # Full documentation
-├── SETUP.md                    # Detailed setup guide
-├── API_DOCUMENTATION.md        # Complete API reference
-└── QUICK_START.md             # This file
-```
-
-## 🎯 API Endpoint
-
-```
-POST http://localhost:3000/api/full-analysis
-Content-Type: multipart/form-data
-Field: audio (file)
-```
-
-**Response**:
-```json
-{
-  "transcript": "...",
-  "prediction": [{"label": "Anxiety", "score": 0.95}],
-  "riskLevel": "High",
-  "report": "...",
-  "chartData": {"labels": [...], "scores": [...]},
-  "metadata": {...}
-}
-```
-
-## 🔧 Verify Setup
-
-Run this anytime to check your configuration:
-```bash
-node verify-setup.js
-```
-
-## 📚 Documentation
-
-- **README.md** - Overview and features
-- **SETUP.md** - Step-by-step installation
-- **API_DOCUMENTATION.md** - Complete API reference with examples
-
-## 🆘 Troubleshooting
-
-### "HF_TOKEN not configured"
-→ Edit `.env` and add your Hugging Face token
-
-### "Cannot connect to local classifier"
-→ Start your FastAPI server: `uvicorn main:app --port 8000`
-
-### "Whisper model is loading"
-→ Wait 60 seconds on first request, then retry
-
-## 🎨 Frontend Integration
-
-Use the `example-client.html` as a template. Key code:
-
-```javascript
-const formData = new FormData();
-formData.append('audio', audioFile);
-
-const response = await fetch('http://localhost:3000/api/full-analysis', {
-  method: 'POST',
-  body: formData
-});
-
-const result = await response.json();
-// Use result.transcript, result.riskLevel, result.chartData
-```
-
-## 🚀 Production Checklist
-
-Before deploying:
-- [ ] Set `NODE_ENV=production` in `.env`
-- [ ] Use HTTPS (not HTTP)
-- [ ] Add authentication
-- [ ] Implement rate limiting
-- [ ] Configure CORS properly
-- [ ] Set up error monitoring
-- [ ] Add request logging
-
-## 💡 Tips
-
-1. **Audio Format**: MP3 works best, keep files under 10MB
-2. **First Request**: Whisper model loads on first use (30-60s)
-3. **Testing**: Use `example-client.html` for quick testing
-4. **Monitoring**: Check console logs for detailed info
-
-## 🎉 You're Ready!
-
-Your hybrid mental health screening API is complete and ready to use. The architecture combines the power of cloud-based Whisper with your local DistilBERT classifier for accurate, real-time mental health screening.
-
-Happy coding! 🚀
