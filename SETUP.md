@@ -1,201 +1,61 @@
-# Quick Setup Guide
+# Setup guide
 
-## Step-by-Step Installation
+## Prerequisites
 
-### 1. Get Your Hugging Face Token
+- Node.js 18+ and npm
+- Python 3 and pip
+- Network access to download the Hugging Face Transformers model at first classifier startup
 
-1. Go to https://huggingface.co/settings/tokens
-2. Click "New token"
-3. Give it a name (e.g., "whisper-api")
-4. Select "Read" permission
-5. Copy the token (starts with `hf_...`)
+The checked-in `requirements.txt` includes PyTorch/Transformers-related packages but omits `fastapi` and `uvicorn`, both imported by `classifier_server.py`. Install them separately unless they are already in your Python environment:
 
-### 2. Install Node.js Dependencies
+```sh
+python -m pip install -r requirements.txt
+python -m pip install fastapi uvicorn
+```
 
-```bash
+## Start the Python classifier
+
+From the repository root:
+
+```sh
+python classifier_server.py
+```
+
+This starts FastAPI on `0.0.0.0:8000`, loads `dsuram/distilbert-mentalhealth-classifier`, and exposes `/health`, `/predict`, and `/docs`.
+
+## Start the Node API
+
+In a second terminal:
+
+```sh
 npm install
-```
-
-This will install:
-- express (web framework)
-- @huggingface/inference (Whisper API client)
-- multer (file upload handling)
-- axios (HTTP client for local classifier)
-- dotenv (environment variables)
-- cors (cross-origin requests)
-
-### 3. Configure Environment
-
-```bash
-# Copy the example file
-cp .env.example .env
-
-# Edit .env and add your token
-# On Windows: notepad .env
-# On Mac/Linux: nano .env
-```
-
-Your `.env` should look like:
-```env
-HF_TOKEN=hf_your_actual_token_here
-CLASSIFIER_URL=http://localhost:8000/predict
-PORT=3000
-NODE_ENV=development
-```
-
-### 4. Start Your Local Classifier
-
-Make sure your FastAPI classifier is running:
-
-```bash
-# Navigate to your Python project
-cd path/to/your/fastapi-project
-
-# Start the server
-uvicorn main:app --reload --port 8000
-```
-
-You should see:
-```
-INFO:     Uvicorn running on http://127.0.0.1:8000
-```
-
-### 5. Start the Node.js API
-
-In a new terminal:
-
-```bash
 npm start
 ```
 
-You should see:
-```
-🚀 Mental Health Screening API running on port 3000
-📊 Health check: http://localhost:3000/health
-🎤 Analysis endpoint: http://localhost:3000/api/full-analysis
-```
+Node listens on `PORT` or defaults to `3000`. The classifier client uses `CLASSIFIER_URL` or defaults to `http://localhost:8000/predict`. Put optional configuration in an ignored `.env` file or set environment variables in the shell. There is no `.env.example`; `HF_TOKEN` is not used by the current transcription stub.
 
-### 6. Test the API
+PowerShell example:
 
-#### Option A: Use the Web Interface
-
-Open `example-client.html` in your browser:
-- Drag and drop an audio file
-- Click "Analyze Audio"
-- View results with charts
-
-#### Option B: Use cURL
-
-```bash
-curl -X POST http://localhost:3000/api/full-analysis \
-  -F "audio=@path/to/your/audio.mp3"
+```powershell
+$env:PORT = "3000"
+$env:CLASSIFIER_URL = "http://localhost:8000/predict"
+npm start
 ```
 
-#### Option C: Use the Test Script
+## Current interface flow
 
-```bash
-node test-api.js path/to/your/audio.mp3
-```
+Open `http://localhost:3000/` for the status page. It links to `realtime-client.html` and `perfect-client.html`. Both use browser Web Speech API voice recognition and send recognized text to `/api/text-analysis`; the perfect client also accepts typed text. Browser speech recognition support and data handling vary between browsers.
+
+`POST /api/full-analysis` accepts an in-memory audio upload, but the actual `services/whisperService.js` implementation always returns an unavailable error, so the route responds `503`. The old Hugging Face Whisper token setup is obsolete for this source state.
 
 ## Troubleshooting
 
-### "Cannot connect to local classifier"
+- If `/api/text-analysis` fails, confirm the classifier answers `http://localhost:8000/health`, then check `CLASSIFIER_URL`.
+- First Python startup can take time while Transformers loads/downloads the model.
+- `npm run verify` is a legacy script: it still requires an `.env` file with `HF_TOKEN` and refers to a missing `.env.example`. Those checks do not reflect current text-analysis requirements.
+- `npm test` runs `test-api.js`; without an audio path, it checks only the Node health endpoint. Supplying an audio file exercises `/api/full-analysis`, which currently returns `503`.
 
-**Problem**: Node.js can't reach your FastAPI server
+## Safety and data handling
 
-**Solutions**:
-1. Check if FastAPI is running: `curl http://localhost:8000/health`
-2. Verify the port in `.env` matches your FastAPI port
-3. Make sure no firewall is blocking port 8000
+This app is an experimental text classifier, not clinical software. It has no authentication, permissive CORS, and logs excerpts of submitted text in Node and Python. The browser voice feature's transcript is sent to the API and classifier. Do not use sensitive or identifiable data or deploy this setup for real mental health screening without a full privacy, clinical, and security review.
 
-### "Invalid Hugging Face API token"
-
-**Problem**: HF_TOKEN is wrong or missing
-
-**Solutions**:
-1. Check `.env` file exists and has `HF_TOKEN=hf_...`
-2. Verify token at https://huggingface.co/settings/tokens
-3. Make sure token has "Read" permission
-4. Restart the Node.js server after changing `.env`
-
-### "Whisper model is loading"
-
-**Problem**: First request to Whisper takes time
-
-**Solution**: This is normal! The model needs to load (30-60 seconds). Just retry after a minute.
-
-### "File too large"
-
-**Problem**: Audio file exceeds 25MB
-
-**Solutions**:
-1. Compress your audio file
-2. Use a lower bitrate (e.g., 128kbps for MP3)
-3. Trim the audio to a shorter duration
-
-## Testing Without Audio Files
-
-If you don't have audio files, you can test the classifier directly:
-
-```bash
-curl -X POST http://localhost:8000/predict \
-  -H "Content-Type: application/json" \
-  -d '{"text": "I have been feeling very anxious and depressed lately"}'
-```
-
-## Next Steps
-
-1. **Frontend Integration**: Use `example-client.html` as a template
-2. **Add Authentication**: Implement user auth before production
-3. **Rate Limiting**: Add rate limits to prevent abuse
-4. **Monitoring**: Set up logging and error tracking
-5. **Deployment**: Deploy to cloud (AWS, Azure, Heroku, etc.)
-
-## Production Checklist
-
-- [ ] Set `NODE_ENV=production` in `.env`
-- [ ] Use HTTPS (not HTTP)
-- [ ] Add authentication middleware
-- [ ] Implement rate limiting
-- [ ] Set up error monitoring (e.g., Sentry)
-- [ ] Configure CORS properly
-- [ ] Add request logging
-- [ ] Set up health check monitoring
-- [ ] Document API for your team
-- [ ] Add automated tests
-
-## Support
-
-If you encounter issues:
-
-1. Check the console logs for detailed error messages
-2. Verify all services are running (Node.js + FastAPI)
-3. Test each service independently
-4. Check the README.md for more details
-
-## Architecture Diagram
-
-```
-┌─────────────────┐
-│   Web Client    │
-│ (Browser/App)   │
-└────────┬────────┘
-         │ POST /api/full-analysis
-         │ (multipart/form-data)
-         ▼
-┌─────────────────┐
-│   Node.js API   │
-│   (Port 3000)   │
-└────┬───────┬────┘
-     │       │
-     │       └──────────────────┐
-     │                          │
-     ▼                          ▼
-┌─────────────────┐    ┌──────────────────┐
-│  Whisper API    │    │ Local Classifier │
-│ (HF Cloud)      │    │  (Port 8000)     │
-│ openai/whisper  │    │   DistilBERT     │
-└─────────────────┘    └──────────────────┘
-```
-
-Happy coding! 🚀
