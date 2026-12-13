@@ -88,7 +88,7 @@ The Python service exposes `/health`, `/predict`, and FastAPI's `/docs` at port 
 | `npm test` | Run `test-api.js`; without an audio argument it checks only `/health` |
 | `npm run verify` | Legacy check that still expects `.env` and `HF_TOKEN`; these are not required by the current Whisper stub |
 
-`SETUP.md`, `QUICK_START.md`, `API_DOCUMENTATION.md`, `ARCHITECTURE.md`, and `DEPLOYMENT.md` are being aligned with the implementation as part of this documentation update. The repo has no verified public deployment URL or deployment-platform configuration.
+`SETUP.md`, `QUICK_START.md`, `API_DOCUMENTATION.md`, and `ARCHITECTURE.md` describe the current local setup. `DEPLOYMENT.md` is empty; no deployment-platform configuration or verified public URL is present.
 
 ## Project layout
 
